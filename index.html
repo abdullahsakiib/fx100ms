@@ -40,7 +40,6 @@ const $=i=>document.getElementById(i);
 let ex=[],pos=0,sh=0,al=0,hyp=0,ow=0,pend=null,ans=0,vars={A:0,B:0,C:0,D:0,E:0,F:0,X:0,Y:0,M:0},ang='D',fm={t:'norm',n:1},mode='COMP',base=10,reg='Lin',data=[],cx='a',engS=0,sv={mA:'1,2;3,4',mB:'5,6;7,8',vA:'1,2,3',vB:'4,5,6'},done=0,res='',extra='',hist=[],hi=-1,fracMode=0,engOn=0,over='';
 try{({ans=0,vars=vars,ang='D',fm=fm,mode='COMP',base=10,reg='Lin',data=[],cx='a',engS=0,sv=sv}=JSON.parse(localStorage.fx||'{}'))}catch(e){}
 const save=()=>{try{localStorage.fx=JSON.stringify({ans,vars,ang,fm,mode,base,reg,data,cx,engS,sv})}catch(e){}};
-let AC_=null,NB_=null;function click_(){try{window.__tapSoundCount=(window.__tapSoundCount||0)+1;AC_=AC_||new (window.AudioContext||window.webkitAudioContext)();if(AC_.state=='suspended')AC_.resume();if(!NB_){const len=Math.floor(AC_.sampleRate*.04),buf=AC_.createBuffer(1,len,AC_.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;NB_=buf}const t=AC_.currentTime,s=AC_.createBufferSource();s.buffer=NB_;const f=AC_.createBiquadFilter();f.type='bandpass';f.frequency.value=2500;f.Q.value=1;const g=AC_.createGain();g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.04);s.connect(f);f.connect(g);g.connect(AC_.destination);s.start(t);s.stop(t+.045)}catch(e){}}
 const NUM='\\d+\\.?\\d*(?:E[+\\-−]?\\d+)?|\\.\\d+(?:E[+\\-−]?\\d+)?',XH='x\u0302',YH='y\u0302',BITS={2:10,8:30,10:32,16:32};
 function tokenize(s){const re=new RegExp('(?:sinh|cosh|tanh|sin|cos|tan)(?:⁻¹)?\\(|log\\(|ln\\(|√\\(|∛\\(|Abs\\(|arg\\(|Conjg\\(|Rnd\\(|Pol\\(|Rec\\(|∫\\(|d\\/dx\\(|Not\\(|Neg\\(|x\u0302\\(|y\u0302\\(|[PQRt]\\(|Ans|Ran#|nPr|nCr|xnor|xor|and|or|⁻¹|ˣ√|'+(base==10?NUM:'[0-9A-F]+')+'|[^\\s]','g');return s.match(re)||[]}
 const toRad=x=>ang=='D'?x*Math.PI/180:ang=='G'?x*Math.PI/200:x,fromRad=x=>ang=='D'?x*180/Math.PI:ang=='G'?x*200/Math.PI:x,z=x=>Math.abs(x)<1e-14?0:x;
@@ -129,7 +128,7 @@ function val(){return ex.length?evalTok(ex):ans}
 function guard(f){try{f()}catch(e){res=typeof e=='string'&&e?e:(e&&e.message&&!(e instanceof SyntaxError)&&!(e instanceof TypeError)?e.message:'Syntax ERROR');over='';done=0;pos=ex.length}draw()}
 function eq(){if(!ex.length)return;guard(()=>{if(ex.includes('=')){return solveGo()}let v;for(const p of splitTop(ex,':')){if(!p.length)continue;v=evalTok(p);ans=v}done=1;over='';fracMode=ex.includes('⌟')?1:0;engOn=0;res=dispRes(v);if(hist[hist.length-1]+''!=ex+'')hist.push(ex.slice());hi=-1;save()})}
 const OV=$('ov'),PT=$('pt'),PB=$('pb'),hide=()=>{OV.hidden=true},show=(t,n)=>{PT.textContent=t;PB.replaceChildren(...n);OV.hidden=false;PB.parentNode.scrollTop=0};
-const btn=(t,f,c)=>{const b=document.createElement('button');b.className=c||'ob';b.textContent=t;b.onclick=()=>{click_();f()};return b};
+const btn=(t,f,c)=>{const b=document.createElement('button');b.className=c||'ob';b.textContent=t;b.onclick=f;return b};
 const pick=(t,o,cb)=>show(t,o.map(([l,v])=>btn(l,()=>{hide();cb(v)}))),list=(t,o)=>show(t,o.map(([l,f])=>btn(l,()=>{hide();f&&f()})).concat([btn('Close',hide,'ob cl')]));
 function form(t,F,cb,note){const I=F.map(([l,d])=>{const w=document.createElement('label'),i=document.createElement('input');i.value=d;i.autocomplete='off';i.spellcheck=false;i.setAttribute('autocapitalize','off');w.textContent=l;w.append(i);w._i=i;return w});
 const p=document.createElement('p');p.textContent=note||'';show(t,[p,...I,btn('OK',()=>{const v=I.map(w=>w._i.value);hide();safe(()=>cb(v))},'ob ok'),btn('Cancel',hide,'ob cl')]);if(I[0])setTimeout(()=>I[0]._i.focus(),50)}
@@ -201,14 +200,14 @@ down(){if(hi<0)return;hi++;if(hi>=hist.length){hi=-1;ex=[]}else ex=hist[hi].slic
 mat(){appMat()},vct(){appVct()}};
 function store(L){guard(()=>{const v=val();vars[L]=v;done=1;res=L+' = '+fmtV(v);extra='STO';save()})}
 function run(a){const k=a.slice(2);if(a[0]=='i')ins(k);else if(a[0]=='f'){ins((hyp?k.replace(/^(sin|cos|tan)/,'$1h'):k)+'(');hyp=0}else if(a=='a:eq')eq();else if(k.startsWith('bs:'))ACT.bs.call({k:k.slice(3)});else ACT[k]()}
-function press(d){click_();try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
+function press(d){try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
 if(pend){const L=(d[5]||'').slice(2);if(L&&/^[A-FXYM]$/.test(L)){const p=pend;pend=null;sh=al=0;p=='sto'?store(L):ins(L);return}pend=null}
 let a=d[1];if(sh&&d[3])a=d[3];else if(al&&d[5])a=d[5];sh=al=0;run(a);draw()}
 const K=(l,a,sl,sa,al_,aa,c)=>[l,a,sl||'',sa||'',al_||'',aa||'',c||''];
 function mk(d){const w=document.createElement('div');w.className='k '+d[6];w.innerHTML='<div class=lb><s>'+d[2]+'</s><a>'+d[4]+'</a></div><button>'+d[0]+'</button>';w.lastChild.onclick=()=>press(d);return w}
 const T=$('top');T.innerHTML='<div class="k tn sh"><div class=lb><s></s></div><button>SHIFT</button></div><div class="k tn al"><div class=lb><a></a></div><button>ALPHA</button></div><div class=pad id=pad></div>';
-T.querySelector('.sh button').onclick=()=>{click_();sh=!sh;al=0;draw()};T.querySelector('.al button').onclick=()=>{click_();al=!al;sh=0;draw()};
-const pd=$('pad');['','up','','left','c','right','','down',''].forEach(n=>{if(n&&n!='c'){const b=document.createElement('button');b.textContent={left:'◀',right:'▶',up:'▲',down:'▼'}[n];b.onclick=()=>{click_();ACT[n]()};pd.append(b)}else{const s=document.createElement('span');s.textContent=n=='c'?'REPLAY':'';pd.append(s)}});
+T.querySelector('.sh button').onclick=()=>{sh=!sh;al=0;draw()};T.querySelector('.al button').onclick=()=>{al=!al;sh=0;draw()};
+const pd=$('pad');['','up','','left','c','right','','down',''].forEach(n=>{if(n&&n!='c'){const b=document.createElement('button');b.textContent={left:'◀',right:'▶',up:'▲',down:'▼'}[n];b.onclick=()=>ACT[n]();pd.append(b)}else{const s=document.createElement('span');s.textContent=n=='c'?'REPLAY':'';pd.append(s)}});
 [K('MODE','a:mode','CLR','a:clr'),K('ON','a:ac'),K('CALC','a:calc','SOLVE','a:solve','=','i:='),K('∫dx','i:∫(','d/dx','i:d/dx(',':','i::'),K('x⁻¹','i:⁻¹','x!','i:!','LOGIC','a:logic'),K('CONST','a:const','CONV','a:conv')].forEach(d=>T.append(mk(d)));
 [K('ab/c','a:frac','d/c','a:dfrac'),K('√','i:√(','∛','i:∛('),K('x²','i:²','x³','i:³','DEC','a:bs:dec'),K('^','i:^','ˣ√','i:ˣ√','HEX','a:bs:hex'),K('log','i:log(','10ˣ','i:10^(','BIN','a:bs:bin'),K('ln','i:ln(','eˣ','i:e^(','OCT','a:bs:oct'),
 K('(−)','a:neg','∠','i:∠','A','i:A'),K('°′″','a:dms','▸DMS','a:todms','B','i:B'),K('hyp','a:hyp','','','C','i:C'),K('sin','f:sin','sin⁻¹','f:sin⁻¹','D','i:D'),K('cos','f:cos','cos⁻¹','f:cos⁻¹','E','i:E'),K('tan','f:tan','tan⁻¹','f:tan⁻¹','F','i:F'),
@@ -218,7 +217,6 @@ const nm=(l,sl,sa,al_,aa)=>K(l,'i:'+l,sl,sa,al_,aa);
 nm('1','S-SUM','a:ssum','f','i:f'),nm('2','S-VAR','a:svar','p','i:p'),nm('3','DISTR','a:distr','n','i:n'),K('+','i:+','Pol(','i:Pol(','▸r∠θ','a:topolar','op'),K('−','i:−','Rec(','i:Rec(','▸a+bi','a:torect','op'),
 K('0','i:0','Rnd','i:Rnd('),K('·','i:.','Ran#','i:Ran#'),K('EXP','i:E','π','i:π'),K('Ans','i:Ans','DRG▸','a:drg'),K('=','a:eq','Re↔Im','a:reim','%','i:%','op')].forEach(d=>$('g2').append(mk(d)));
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||!OV.hidden||e.target.tagName=='INPUT')return;const k=e.key,m={'*':'×','/':'÷','-':'−'};
-if(/^[0-9.+^,()!]$/.test(k)||m[k]||k=='Enter'||k=='='||k=='Backspace'||k=='Escape'||k.indexOf('Arrow')==0||'sctlnrpi'.indexOf(k)>=0)click_();
 if(/^[0-9.+^,()!]$/.test(k)||m[k])ins(m[k]||k);else if(k=='Enter'||k=='='){e.preventDefault();eq()}else if(k=='Backspace')ACT.del();else if(k=='Escape')ACT.ac();else if(k=='ArrowLeft')ACT.left();else if(k=='ArrowRight')ACT.right();else if(k=='ArrowUp')ACT.up();else if(k=='ArrowDown')ACT.down();else{const q={s:'sin(',c:'cos(',t:'tan(',l:'log(',n:'ln(',r:'√(',p:'π',i:'i'}[k];if(q)ins(q)}});
 OV.onclick=e=>{if(e.target==OV)hide()};
 draw();if('serviceWorker'in navigator&&location.protocol!='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
