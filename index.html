@@ -3,7 +3,7 @@
 <title>fx-100MS Calculator</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1c2233">
 <link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 html,body{height:100%;margin:0;background:#0b0e18;font-family:system-ui,-apple-system,Segoe UI,sans-serif;overscroll-behavior:none}
 body{display:flex;justify-content:center}
 #calc{width:100%;max-width:470px;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));background:linear-gradient(#2f3549,#222839 55%,#1d2233)}
@@ -200,14 +200,19 @@ down(){if(hi<0)return;hi++;if(hi>=hist.length){hi=-1;ex=[]}else ex=hist[hi].slic
 mat(){appMat()},vct(){appVct()}};
 function store(L){guard(()=>{const v=val();vars[L]=v;done=1;res=L+' = '+fmtV(v);extra='STO';save()})}
 function run(a){const k=a.slice(2);if(a[0]=='i')ins(k);else if(a[0]=='f'){ins((hyp?k.replace(/^(sin|cos|tan)/,'$1h'):k)+'(');hyp=0}else if(a=='a:eq')eq();else if(k.startsWith('bs:'))ACT.bs.call({k:k.slice(3)});else ACT[k]()}
-function press(d){try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
+function press(d,rep){if(!rep)try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
 if(pend){const L=(d[5]||'').slice(2);if(L&&/^[A-FXYM]$/.test(L)){const p=pend;pend=null;sh=al=0;p=='sto'?store(L):ins(L);return}pend=null}
 let a=d[1];if(sh&&d[3])a=d[3];else if(al&&d[5])a=d[5];sh=al=0;run(a);draw()}
 const K=(l,a,sl,sa,al_,aa,c)=>[l,a,sl||'',sa||'',al_||'',aa||'',c||''];
-function mk(d){const w=document.createElement('div');w.className='k '+d[6];w.innerHTML='<div class=lb><s>'+d[2]+'</s><a>'+d[4]+'</a></div><button>'+d[0]+'</button>';w.lastChild.onclick=()=>press(d);return w}
+function mk(d){const w=document.createElement('div');w.className='k '+d[6];w.innerHTML='<div class=lb><s>'+d[2]+'</s><a>'+d[4]+'</a></div><button>'+d[0]+'</button>';const b=w.lastChild;
+if(d[1].indexOf('i:')==0||d[1].indexOf('f:')==0||d[1]=='a:del'){let t1=null,t2=null,held=false;const stop=()=>{clearTimeout(t1);clearInterval(t2);t1=t2=null};
+b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}held=true;press(d);stop();t1=setTimeout(()=>{t2=setInterval(()=>press(d,true),70)},400)});
+b.addEventListener('pointerup',()=>{stop();setTimeout(()=>{held=false},300)});b.addEventListener('pointercancel',()=>{stop();setTimeout(()=>{held=false},300)});b.addEventListener('contextmenu',e=>e.preventDefault());
+b.onclick=()=>{if(held){held=false;return}press(d)}}
+else b.onclick=()=>press(d);return w}
 const T=$('top');T.innerHTML='<div class="k tn sh"><div class=lb><s></s></div><button>SHIFT</button></div><div class="k tn al"><div class=lb><a></a></div><button>ALPHA</button></div><div class=pad id=pad></div>';
 T.querySelector('.sh button').onclick=()=>{sh=!sh;al=0;draw()};T.querySelector('.al button').onclick=()=>{al=!al;sh=0;draw()};
-const pd=$('pad');['','up','','left','c','right','','down',''].forEach(n=>{if(n&&n!='c'){const b=document.createElement('button');b.textContent={left:'◀',right:'▶',up:'▲',down:'▼'}[n];b.onclick=()=>ACT[n]();pd.append(b)}else{const s=document.createElement('span');s.textContent=n=='c'?'REPLAY':'';pd.append(s)}});
+const pd=$('pad');['','up','','left','c','right','','down',''].forEach(n=>{if(n&&n!='c'){const b=document.createElement('button');b.textContent={left:'◀',right:'▶',up:'▲',down:'▼'}[n];let t1=null,t2=null,held=false;const stop=()=>{clearTimeout(t1);clearInterval(t2);t1=t2=null};b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}held=true;ACT[n]();stop();t1=setTimeout(()=>{t2=setInterval(()=>ACT[n](),70)},400)});b.addEventListener('pointerup',()=>{stop();setTimeout(()=>{held=false},300)});b.addEventListener('pointercancel',()=>{stop();setTimeout(()=>{held=false},300)});b.addEventListener('contextmenu',e=>e.preventDefault());b.onclick=()=>{if(held){held=false;return}ACT[n]()};pd.append(b)}else{const s=document.createElement('span');s.textContent=n=='c'?'REPLAY':'';pd.append(s)}});
 [K('MODE','a:mode','CLR','a:clr'),K('ON','a:ac'),K('CALC','a:calc','SOLVE','a:solve','=','i:='),K('∫dx','i:∫(','d/dx','i:d/dx(',':','i::'),K('x⁻¹','i:⁻¹','x!','i:!','LOGIC','a:logic'),K('CONST','a:const','CONV','a:conv')].forEach(d=>T.append(mk(d)));
 [K('ab/c','a:frac','d/c','a:dfrac'),K('√','i:√(','∛','i:∛('),K('x²','i:²','x³','i:³','DEC','a:bs:dec'),K('^','i:^','ˣ√','i:ˣ√','HEX','a:bs:hex'),K('log','i:log(','10ˣ','i:10^(','BIN','a:bs:bin'),K('ln','i:ln(','eˣ','i:e^(','OCT','a:bs:oct'),
 K('(−)','a:neg','∠','i:∠','A','i:A'),K('°′″','a:dms','▸DMS','a:todms','B','i:B'),K('hyp','a:hyp','','','C','i:C'),K('sin','f:sin','sin⁻¹','f:sin⁻¹','D','i:D'),K('cos','f:cos','cos⁻¹','f:cos⁻¹','E','i:E'),K('tan','f:tan','tan⁻¹','f:tan⁻¹','F','i:F'),
